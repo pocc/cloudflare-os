@@ -154,6 +154,7 @@ function decisionClient(impl: Impl, profile = USER, overrides: object = {}) {
   return openFakeOverseer(impl.storage, {ownerId: impl.ownerId, userId, impl: {
     users: {idFromString: (id: string) => id,
       get: (id: string) => ({id: {toString: () => id}, whoami: async () => profile,
+        getGlobalInstructionsForAgent: async () => ({instructions: "", cacheSalt: ""}),
         getChatContext: async () => ({profile: USER, aiModel: MODEL}), recordSharedWorkspaceOpen: async () => {}})},
     nextChatSequencePeek: impl.nextChatSequencePeek.bind(impl),
     chatHead: impl.chatHead.bind(impl),

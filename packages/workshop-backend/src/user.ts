@@ -1,3 +1,5 @@
+import type { PersonalInstructions } from "./global-instructions";
+import { validateGlobalInstructions } from "@gadgets/workshop-shared/api";
 import { RpcStub } from "capnweb";
 import type { BoundHookInfo, ChatReadState, ChatTimelineHead, FrequentVisit, OutputsSubscriber, OwnBlueprintsSubscriber, UnreadStateScope, UnreadStateSubscriber, UserPreferences, UserPreferencesSubscriber, UserPreferencesUpdate, UserUnreadState, UnreadThread, UserUnreadSummary, VisitTarget, WorkpieceId, WorkspaceHooks, WorkspaceHooksSubscriber, WorkspaceSummary, WorkspaceSummarySubscriber, WorkspaceUnreadSummary, WorkspacesSubscriber } from "@gadgets/workshop-shared/api";
 import type { WorkspaceListing } from "./workspace-listing.js";
@@ -1571,6 +1573,26 @@ export class UserDurableObject extends DurableObject<Cloudflare.Env> {
       profile.commitEmail = email;
     }
     this.storage.profile.put(profile);
+  }
+
+  async getOwnGlobalInstructions(): Promise<string> {
+    return this.storage.globalInstructions.get();
+  }
+
+  async setOwnGlobalInstructions(instructions: string): Promise<void> {
+    validateGlobalInstructions(instructions);
+    this.ctx.storage.transactionSync(() => {
+      this.storage.globalInstructions.put(instructions);
+      this.storage.globalInstructionsCacheSalt.put(instructions.trim() ? crypto.randomUUID() : "");
+    });
+  }
+
+  /** Internal inference snapshot; the per-edit salt prevents cross-user cache probing. */
+  async getGlobalInstructionsForAgent(): Promise<PersonalInstructions> {
+    return {
+      instructions: this.storage.globalInstructions.get(),
+      cacheSalt: this.storage.globalInstructionsCacheSalt.get(),
+    };
   }
 
   // --- The account-wide admin access grant ---

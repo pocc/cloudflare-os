@@ -11,6 +11,7 @@ import type {
 } from "@gadgets/workshop-shared/api";
 import type { ActionDescription } from "@gadgets/workshop-shared/gatekeeper";
 import type { OverseerDurableObject } from "../src/overseer.js";
+import type { UserDurableObject } from "../src/user.js";
 import type { ActionRecord, ActiveAgentRecord }
   from "../src/storage-schema/overseer-storage.js";
 
@@ -23,6 +24,7 @@ interface OverseerInternals {
     idFromName(name: string): string;
     get(id: string): {
       getChatContext(): Promise<{ profile: AiChatAuthorInfo, aiModel: AiModel }>;
+      getGlobalInstructionsForAgent: UserDurableObject["getGlobalInstructionsForAgent"];
       getCloudflareGatekeeperAccount(): Promise<null>;
       consumeDailyLlmCall(): Promise<{ withinLimits: boolean }>;
       whoami(): Promise<AiChatAuthorInfo>;
@@ -198,6 +200,7 @@ function startTurn(responses: (() => Response)[], {
       idFromName: () => OWNER_USER_ID,
       get: (userId: string) => ({
         getChatContext: async () => ({ profile: OWNER, aiModel: { profile: MODEL, config } }),
+        getGlobalInstructionsForAgent: async () => ({ instructions: "", cacheSalt: "" }),
         getCloudflareGatekeeperAccount: async () => null,
         consumeDailyLlmCall: async () => ({ withinLimits: false }),
         whoami: async () => OWNER,
